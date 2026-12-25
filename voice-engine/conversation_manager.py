@@ -10,13 +10,41 @@ from tools import book_appointment, find_patient, get_available_slots, get_faqs,
 logger = logging.getLogger(__name__)
 
 
-def retrieve_relevant_context(query: str, base_context: dict) -> dict:
-    """Lightweight RAG: retrieve only top relevant doctors, services, and FAQs for the query."""
-    q_words = set(w for w in query.lower().split() if len(w) > 2)
+from rapidfuzz import fuzz, process
 
-    def score(text: str) -> int:
-        t = text.lower()
-        return sum(1 for w in q_words if w in t)
+BASE_HINDI_VOCAB = {
+    "अस्पताल", "डॉक्टर", "डॉक्टर्स", "अपॉइंटमेंट", "बुक", "कैंसिल", "रीशेड्यूल",
+    "फीस", "समय", "ब्रांच", "विजय", "नगर", "भंवरकुआ", "इंदौर", "मोबाइल", "नंबर",
+    "रविवार", "सोमवार", "शनिवार", "सुबह", "शाम", "इमरजेंसी", "पता", "टेस्ट",
+}
+
+
+def autocorrect_input(text: str, base_context: dict) -> str:
+    """Word-by-word fuzzy autocorrection using dynamic DB vocabulary + Hindi vocab."""
+    vocab = set(BASE_HINDI_VOCAB)
+    for d in base_context.get("doctors", []):
+        vocab.update(d.get("name", "").split())
+        vocab.update(d.get("specialization", "").split())
+    for s in base_context.get("services", []):
+        vocab.update(s.get("name", "").split())
+    for b in base_context.get("branches", []):
+        vocab.update(b.split())
+
+    corrected = []
+    for word in text.split():
+        if len(word) <= 2 or word.isdigit():
+            corrected.append(word)
+            continue
+        match = process.extractOne(word, vocab, scorer=fuzz.ratio, score_cutoff=65)
+        corrected.append(match[0] if match else word)
+    return " ".join(corrected)
+
+def retrieve_relevant_context(query: str, base_context: dict) -> dict:
+    """RAG + RapidFuzz fuzzy matching for complete Hindi/Hinglish hospital & doctor retrieval."""
+    q = query.lower()
+
+    def score(text: str) -> float:
+        return fuzz.partial_ratio(q, text.lower())
 
     faqs = sorted(base_context.get("faqs", []), key=lambda x: score(x["q"] + " " + x["a"]), reverse=True)[:4]
     services = sorted(base_context.get("services", []), key=lambda x: score(x["name"]), reverse=True)[:4]
@@ -59,6 +87,7 @@ async def process_user_utterance(session: CallSession, user_text: str, base_cont
     4. Returns reply + debug telemetry
     """
     t0 = time.perf_counter()
+    user_text = autocorrect_input(user_text, base_context)
     intent = detect_intent(user_text)
     session.context["current_intent"] = intent
     selected_tool = "rag_retriever"

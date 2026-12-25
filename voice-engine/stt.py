@@ -15,6 +15,27 @@ HINDI_HOSPITAL_PROMPT = (
 )
 
 
+HINDI_AUTO_CORRECTIONS = {
+    "दोक्तर्स": "डॉक्टर्स",
+    "दोक्तर": "डॉक्टर",
+    "डोक्तर्स": "डॉक्टर्स",
+    "डोक्तर": "डॉक्टर",
+    "अपॉट्मेंट": "अपॉइंटमेंट",
+    "अपोइंट": "अपॉइंटमेंट",
+    "विजेनागल": "विजय नगर",
+    "भवरकुआ": "भंवरकुआ",
+    "हस्पीटल": "अस्पताल",
+    "हुस्पिटल": "अस्पताल",
+    "अस्पिटल": "अस्पताल",
+}
+
+
+def auto_correct_hindi_stt(text: str) -> str:
+    for wrong, right in HINDI_AUTO_CORRECTIONS.items():
+        text = text.replace(wrong, right)
+    return text
+
+
 class HindiSTTEngine:
     """Modular, singleton-cached Faster-Whisper STT engine for Hindi & Hinglish."""
 
@@ -88,7 +109,9 @@ class HindiSTTEngine:
                 log_prob_threshold=-1.0,
                 temperature=0.0,
             )
-            text = " ".join(seg.text.strip() for seg in segments).strip()
+            seg_list = [s for s in segments if getattr(s, "avg_logprob", 0.0) > -0.8]
+            text = " ".join(seg.text.strip() for seg in seg_list).strip()
+            text = auto_correct_hindi_stt(text)
             # Filter out Whisper repetition hallucinations (e.g. "अपने अपने अपने...")
             words = text.split()
             if len(words) >= 4 and len(set(words)) <= max(2, len(words) // 3):

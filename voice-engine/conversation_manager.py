@@ -83,7 +83,7 @@ async def process_user_utterance(session: CallSession, user_text: str, base_cont
                         patient_id=patient["id"],
                         start_time=session.context["selected_slot"],
                     )
-                    reply = f"बधाई हो {patient['full_name']} जी! आपकी अपॉइंटमेंट {session.context.get('selected_doctor_name', 'डॉक्टर')} के साथ सफलतापूर्वक बुक हो गई है। आपका अपॉइंटमेंट ID {booked['id'][:8]} है।"
+                    reply = f"जी {patient['full_name']} जी, आपकी अपॉइंटमेंट {session.context.get('selected_doctor_name', 'डॉक्टर')} के साथ कन्फर्म हो गई है। आपका अपॉइंटमेंट ID {booked['id'][:8]} है।"
                     return {"reply": reply, "intent": "BOOK_CONFIRMED", "tool": selected_tool, "tool_status": "ok", "llm_latency": 0.0, "total_latency": round(time.perf_counter() - t0, 3)}
                 reply = f"धन्यवाद {patient['full_name']} जी, आपका रिकॉर्ड मिल गया है। आप किस डॉक्टर से अपॉइंटमेंट बुक करना चाहेंगे?"
                 return {"reply": reply, "intent": intent, "tool": selected_tool, "tool_status": "ok", "llm_latency": 0.0, "total_latency": round(time.perf_counter() - t0, 3)}

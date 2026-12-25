@@ -1,0 +1,10 @@
+[
+  {"file": "01_hospital_info.wav", "reference": "नमस्ते, मुझे आपके अस्पताल के बारे में जानकारी चाहिए।"},
+  {"file": "02_book_appointment.wav", "reference": "मुझे कल डॉक्टर से अपॉइंटमेंट बुक करनी है।"},
+  {"file": "03_orthopedic.wav", "reference": "मुझे हड्डियों के डॉक्टर से मिलना है।"},
+  {"file": "04_vijay_nagar_doctors.wav", "reference": "विजय नगर ब्रांच में कौन-कौन से डॉक्टर उपलब्ध हैं?"},
+  {"file": "05_eleven_am_slot.wav", "reference": "मुझे सुबह ग्यारह बजे का स्लॉट चाहिए।"},
+  {"file": "06_amit_sharma_fee.wav", "reference": "डॉक्टर अमित शर्मा की फीस कितनी है?"},
+  {"file": "07_cancel_appointment.wav", "reference": "मेरी अपॉइंटमेंट कैंसिल कर दीजिए।"},
+  {"file": "08_reschedule_appointment.wav", "reference": "मुझे अपनी अपॉइंटमेंट का समय बदलना है।"}
+]

@@ -10,6 +10,31 @@ from tools import book_appointment, find_patient, get_available_slots, get_faqs,
 logger = logging.getLogger(__name__)
 
 
+def retrieve_relevant_context(query: str, base_context: dict) -> dict:
+    """Lightweight RAG: retrieve only top relevant doctors, services, and FAQs for the query."""
+    q_words = set(w for w in query.lower().split() if len(w) > 2)
+
+    def score(text: str) -> int:
+        t = text.lower()
+        return sum(1 for w in q_words if w in t)
+
+    faqs = sorted(base_context.get("faqs", []), key=lambda x: score(x["q"] + " " + x["a"]), reverse=True)[:4]
+    services = sorted(base_context.get("services", []), key=lambda x: score(x["name"]), reverse=True)[:4]
+    doctors = sorted(
+        base_context.get("doctors", []),
+        key=lambda x: score(x["name"] + " " + x["specialization"]),
+        reverse=True,
+    )[:5]
+
+    return {
+        "hospital": base_context.get("hospital", ""),
+        "branches": base_context.get("branches", []),
+        "doctors": doctors,
+        "services": services,
+        "faqs": faqs,
+    }
+
+
 def detect_intent(text: str) -> str:
     t = text.lower()
     if re.search(r"\b\d{10}\b", t):
@@ -36,9 +61,9 @@ async def process_user_utterance(session: CallSession, user_text: str, base_cont
     t0 = time.perf_counter()
     intent = detect_intent(user_text)
     session.context["current_intent"] = intent
-    selected_tool = None
-    tool_status = "skipped"
-    live_ctx = dict(base_context)
+    selected_tool = "rag_retriever"
+    tool_status = "ok"
+    live_ctx = retrieve_relevant_context(user_text, base_context)
 
     try:
         if intent == "PATIENT_LOOKUP":
@@ -125,9 +150,14 @@ async def process_user_utterance(session: CallSession, user_text: str, base_cont
                 top_names = ", ".join(f"{d['full_name']} ({d['specialization_name']})" for d in docs[:5])
                 reply = f"हमारे अस्पताल में कुल {len(docs)} विशेषज्ञ डॉक्टर उपलब्ध हैं, जैसे {top_names}। आप किस डॉक्टर या विशेषज्ञ से मिलना चाहेंगे?"
                 return {"reply": reply, "intent": intent, "tool": selected_tool, "tool_status": "ok", "llm_latency": 0.0, "total_latency": round(time.perf_counter() - t0, 3)}
+            matched_docs = [
+                d for d in docs
+                if any(part in user_text.lower() for part in d["full_name"].lower().replace("dr. ", "").split() if len(part) > 2)
+            ]
+            target_docs = matched_docs if matched_docs else docs[:15]
             live_ctx["doctors"] = [
                 {"name": d["full_name"], "specialization": d["specialization_name"], "fee": d["consultation_fee"]}
-                for d in docs[:15]
+                for d in target_docs
             ]
             tool_status = "ok"
         elif intent == "SERVICE_LOOKUP" and session.hospital_id:

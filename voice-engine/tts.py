@@ -53,7 +53,7 @@ class HindiTTSEngine:
                 tmp_aiff = f.name
 
             subprocess.run(
-                ["say", "-v", self.voice, "-o", tmp_aiff, normalize_for_tts(text.strip())],
+                ["say", "-v", self.voice, "-r", "165", "-o", tmp_aiff, normalize_for_tts(text.strip())],
                 check=True,
                 timeout=self.timeout,
                 capture_output=True,

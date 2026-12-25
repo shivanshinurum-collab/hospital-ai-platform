@@ -53,7 +53,13 @@ class OllamaClient:
                 data = resp.json()
                 content = data.get("message", {}).get("content", "").strip()
                 if not content:
-                    return {"ok": False, "error": "Empty response from Ollama", "content": FALLBACK_HINDI_ERROR}
+                    # Retry once if model returned empty content
+                    payload["options"]["temperature"] = 0.4
+                    resp2 = await client.post(url, json=payload)
+                    resp2.raise_for_status()
+                    content = resp2.json().get("message", {}).get("content", "").strip()
+                if not content:
+                    return {"ok": False, "error": "Empty response from Ollama", "content": "जी, कृपया अपना प्रश्न एक बार फिर से दोहराएं।"}
                 return {"ok": True, "content": content}
         except httpx.ConnectError as exc:
             logger.error("Ollama connection failed at %s: %s", url, exc)

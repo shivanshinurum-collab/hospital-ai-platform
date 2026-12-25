@@ -124,16 +124,15 @@ async def load_hospital_context() -> dict:
 
 
 async def main():
-    print("=== Aarogya Multispeciality Hospital — AI Hindi Voice Receptionist ===")
+    backend_context = await load_hospital_context()
+    hospital_name = backend_context.get("hospital", "अस्पताल")
+    print(f"=== {hospital_name} — AI Hindi Voice Receptionist ===")
     print("Loading TTS model... Please wait.")
     tts_engine.load_model()
     print("Press Ctrl+C anytime to exit.\n")
-    session = CallSession(call_id="local-cli-1", hospital_id="aarogya-hospital")
-    backend_context = await load_hospital_context()
-    if backend_context.get("hospital_id"):
-        session.hospital_id = backend_context["hospital_id"]
+    session = CallSession(call_id="local-cli-1", hospital_id=backend_context.get("hospital_id", ""))
 
-    greeting = "नमस्ते! आरोग्य मल्टीस्पेशलिटी हॉस्पिटल में आपका स्वागत है। जी बताइए, मैं आपकी क्या मदद कर सकती हूँ?"
+    greeting = f"नमस्ते! {hospital_name} में आपका स्वागत है। जी बताइए, मैं आपकी क्या मदद कर सकती हूँ?"
     print(f"[AI] {greeting}")
     play_hindi_text(greeting)
 
